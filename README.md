@@ -12,6 +12,10 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 - Verbindet sich bei Stream- oder WLAN-Abbruch selbständig neu
 - Home Assistant über MQTT Discovery: ein Gerät, das sich einem Raum zuordnen lässt
 - Einrichtung von WLAN und MQTT über einen Hotspot, keine Zugangsdaten im Quellcode
+- Erkennt ein falsches WLAN-Passwort, zeigt es per LED an und lässt sich per Taster neu einrichten
+- Lautstärke in Home Assistant regelbar, Mono-Mischung für einen einzelnen Lautsprecher
+- Endstufe ist nur aktiv, solange gespielt wird (kein Rauschen im Leerlauf)
+- Zeigt den laufenden Titel an, wenn der Sender ihn mitschickt
 - Firmware-Updates per WLAN (OTA), wenn ein Passwort vergeben ist
 
 ### Entitäten in Home Assistant
@@ -29,15 +33,17 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 | Taster „B“ | Wirkung |
 |---|---|
 | kurz drücken | Play / Stop |
-| 5 Sekunden halten | Einrichtungs-Hotspot öffnen |
+| 5 Sekunden halten, WLAN verbunden | Einrichtungs-Hotspot öffnen, z. B. um MQTT zu ändern; die WLAN-Daten bleiben erhalten |
+| 5 Sekunden halten, WLAN nicht verbunden | WLAN-Daten löschen und in die Ersteinrichtung neu starten |
 
 | Status-LED | Bedeutung |
 |---|---|
 | aus | gestoppt |
-| blinkt langsam | verbindet |
+| blinkt langsam | verbindet mit WLAN oder Stream |
 | leuchtet | spielt |
 | kurzer Blitz jede Sekunde | Einrichtungs-Hotspot aktiv |
-| blinkt schnell | Fehler (Audio-Chip nicht ansprechbar) |
+| flackert hektisch | WLAN lehnt die Anmeldung ab, Passwort vermutlich falsch |
+| Doppelblitz alle 1,5 Sekunden | Fehler: Audio-Chip nicht ansprechbar |
 
 ## Hardware
 
@@ -78,8 +84,72 @@ DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload
 
 Home Assistant braucht dafür die MQTT-Integration mit einem Broker, zum Beispiel das Mosquitto-Add-on.
 
-Ist das gespeicherte WLAN nicht erreichbar, versucht das Gerät es dauerhaft weiter und öffnet den Hotspot
-nicht von selbst. Für ein anderes WLAN den Taster 5 Sekunden halten.
+### WLAN-Probleme
+
+- **WLAN nicht erreichbar** (Router aus, zu weit weg): Das Gerät versucht es dauerhaft weiter und öffnet den
+  Hotspot nicht von selbst. So findet es nach einem Stromausfall wieder ins Netz, auch wenn der Router länger
+  zum Starten braucht.
+- **Falsches Passwort:** Lehnt das WLAN die Anmeldung dreimal in Folge ab, flackert die LED hektisch. Taster „B“
+  5 Sekunden halten: Die WLAN-Daten werden gelöscht, das Gerät startet neu und öffnet den Hotspot
+  `DoomsdayRadio-Setup` für eine neue Einrichtung. MQTT-Einstellungen, Lautstärke und Play/Stop bleiben erhalten.
+- **Anderes WLAN, MQTT ändern:** Bei bestehender Verbindung den Taster 5 Sekunden halten und im Hotspot die
+  neuen Daten eintragen.
+- **Alles zurücksetzen** (auch MQTT und Lautstärke), per USB:
+
+```bash
+esptool --port /dev/cu.usbmodemXXXX erase-region 0x9000 0x5000
+```
+
+Das Board funkt nur im 2,4-GHz-Band.
+
+## Home Assistant
+
+Das Gerät meldet sich per MQTT Discovery selbst an; eine eigene Integration oder YAML ist nicht nötig. Nach dem
+Zuordnen zu einem Raum lassen sich die Entitäten wie gewohnt auf Dashboards verwenden, zum Beispiel als Kacheln:
+
+```yaml
+type: grid
+cards:
+  - type: heading
+    heading: Doomsday Radio
+    icon: mdi:radio
+  - type: picture
+    image: https://doomsday.radio/ddd_radio_logo.png
+    tap_action:
+      action: perform-action
+      perform_action: switch.toggle
+      target:
+        entity_id: switch.doomsday_radio_radio
+    grid_options: {columns: 5, rows: 3}
+  - type: tile
+    entity: switch.doomsday_radio_radio
+    tap_action: {action: toggle}
+    grid_options: {columns: 7}
+  - type: tile
+    entity: number.doomsday_radio_lautstarke
+    features:
+      - type: numeric-input
+        style: slider
+    grid_options: {columns: 7}
+  - type: tile
+    entity: sensor.doomsday_radio_status
+    grid_options: {columns: 6}
+  - type: tile
+    entity: sensor.doomsday_radio_wlan_signal
+    grid_options: {columns: 6}
+  - type: tile
+    entity: sensor.doomsday_radio_titel
+```
+
+MQTT-Topics liegen unter `doomsday-radio-<id>/…`; `<id>` sind die letzten drei Bytes der MAC-Adresse.
+
+## Verhalten im Betrieb
+
+- **Start:** Beim allerersten Einschalten spielt das Radio sofort. Danach gilt der zuletzt gewählte Zustand.
+- **Stream-Abbruch:** Kommen 10 Sekunden lang keine Daten, verbindet sich das Radio neu, erst nach 2 Sekunden,
+  dann mit wachsendem Abstand bis höchstens 30 Sekunden.
+- **Home Assistant nicht erreichbar:** Das Radio spielt weiter und meldet sich wieder an, sobald der Broker da ist.
+- **Firmware-Update per WLAN:** Die Wiedergabe pausiert während des Updates.
 
 ## Hinweise
 

@@ -8,7 +8,9 @@
 
   Einrichtung: Ohne gespeichertes WLAN oeffnet das Geraet einen Hotspot
   (SETUP_AP_NAME). Dort werden WLAN, MQTT-Broker und OTA-Passwort eingetragen.
-  Taster "B" lange druecken oeffnet den Hotspot erneut.
+  Taster "B" lange druecken oeffnet den Hotspot erneut. Lehnt das WLAN die
+  Anmeldung ab (falsches Passwort), blinkt die LED hektisch; ein langer
+  Tastendruck loescht dann die WLAN-Daten und startet die Einrichtung neu.
 
   Aufbau: Die Audiowiedergabe laeuft in einer eigenen Task, damit WLAN-, MQTT-
   oder OTA-Wartezeiten den Ton nicht unterbrechen.
@@ -50,6 +52,7 @@ static uint32_t g_restartAt = 0;         // != 0: Neustart zu diesem Zeitpunkt
 static std::atomic<bool> g_wantPlay{false};
 static std::atomic<uint8_t> g_volume{DEFAULT_VOLUME};   // 0 ... 100 %
 static std::atomic<bool> g_otaActive{false};
+static std::atomic<uint8_t> g_wifiAuthFails{0};          // aufeinanderfolgende abgelehnte Anmeldungen
 static std::atomic<Status> g_status{Status::Stopped};
 static std::atomic<bool> g_titleDirty{false};
 static SemaphoreHandle_t g_titleMutex;
@@ -198,7 +201,42 @@ static void startSetupPortal(bool withTimeout) {
   wm.startConfigPortal(SETUP_AP_NAME);
 }
 
-// Kurzer Druck: Play/Stop. Langer Druck: Einrichtungs-Hotspot oeffnen.
+// Das WLAN lehnt die Anmeldung wiederholt ab: sehr wahrscheinlich falsches Passwort.
+static bool wifiRejected() {
+  return g_wifiAuthFails >= WIFI_AUTH_FAIL_LIMIT && WiFi.status() != WL_CONNECTED;
+}
+
+static void onWifiEvent(arduino_event_id_t event, arduino_event_info_t info) {
+  if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+    g_wifiAuthFails = 0;
+  } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+    switch (info.wifi_sta_disconnected.reason) {
+      case WIFI_REASON_AUTH_FAIL:
+      case WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT:
+      case WIFI_REASON_HANDSHAKE_TIMEOUT:
+        if (g_wifiAuthFails < 255) g_wifiAuthFails++;
+        break;
+      default:
+        break;   // Router nicht erreichbar o.ae.: einfach weiter versuchen
+    }
+  }
+}
+
+// Langer Druck: Einrichtung. Mit WLAN-Verbindung oeffnet sich nur der Hotspot
+// (z.B. um MQTT zu aendern). Ohne Verbindung werden die WLAN-Daten geloescht
+// und das Geraet startet in die Ersteinrichtung.
+static void longPress() {
+  if (WiFi.status() == WL_CONNECTED) {
+    startSetupPortal(true);
+    return;
+  }
+  Serial.println("[setup] WLAN-Daten geloescht, Neustart in die Einrichtung");
+  wm.resetSettings();
+  delay(500);
+  ESP.restart();
+}
+
+// Kurzer Druck: Play/Stop. Langer Druck: Einrichtung (siehe longPress).
 static void handleButton() {
   static bool pressed = false;
   static bool longHandled = false;
@@ -211,7 +249,7 @@ static void handleButton() {
     pressedAt = millis();
   } else if (down && !longHandled && millis() - pressedAt >= LONG_PRESS_MS) {
     longHandled = true;
-    startSetupPortal(true);
+    longPress();
   } else if (!down && pressed) {
     pressed = false;
     if (!longHandled && millis() - pressedAt > 50) setWantPlay(!g_wantPlay);
@@ -222,12 +260,14 @@ static void updateLed() {
   bool on = false;
   if (wm.getConfigPortalActive()) {
     on = (millis() % 1000) < 100;                // kurzer Blitz: Einrichtung aktiv
+  } else if (wifiRejected()) {
+    on = ((millis() / 40) * 7 % 5) < 2;          // hektisches Flackern: WLAN-Passwort falsch
   } else {
     switch (g_status.load()) {
       case Status::Stopped:    on = false; break;
       case Status::Connecting: on = (millis() / 500) % 2; break;
       case Status::Playing:    on = true; break;
-      case Status::Error:      on = (millis() / 100) % 2; break;
+      case Status::Error:      on = (millis() % 1500) < 100 || ((millis() % 1500) > 250 && (millis() % 1500) < 350); break;   // Doppelblitz
     }
   }
   digitalWrite(LED_BUILTIN, on ? HIGH : LOW);
@@ -476,6 +516,7 @@ void setup() {
   snprintf(base, sizeof(base), "doomsday-radio-%02x%02x%02x", mac[3], mac[4], mac[5]);
 
   setupPortal();
+  WiFi.onEvent(onWifiEvent);
   WiFi.setHostname(HOSTNAME);
   WiFi.setSleep(false);            // stabileres Streaming
   WiFi.setAutoReconnect(true);
@@ -506,7 +547,7 @@ void setup() {
     audio.setConnectionTimeout(2000, 5000);
     xTaskCreatePinnedToCore(audioTask, "radio", 16384, nullptr, 2, nullptr, 1);
   } else {
-    g_status = Status::Error;      // LED blinkt schnell, Status in HA: "Fehler"
+    g_status = Status::Error;      // LED: Doppelblitz, Status in HA: "Fehler"
   }
 }
 

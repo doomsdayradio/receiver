@@ -8,7 +8,7 @@
 // --- Geraet -----------------------------------------------------------------
 #define DEVICE_NAME "Doomsday Radio"      // Anzeigename in Home Assistant
 #define HOSTNAME    "doomsday-radio"      // Netzwerkname (doomsday-radio.local)
-#define FW_VERSION  "1.0.0"
+#define FW_VERSION  "1.1.0"
 
 // --- Audioausgaenge ---------------------------------------------------------
 #define MONO_OUTPUT       true            // Stereo zu Mono mischen (ein Lautsprecher)
@@ -31,7 +31,8 @@
 // --- Einrichtung ------------------------------------------------------------
 #define SETUP_AP_NAME     "DoomsdayRadio-Setup"   // Name des Einrichtungs-Hotspots
 #define SETUP_TIMEOUT_S   300             // Hotspot schliesst nach dieser Zeit wieder
+#define WIFI_AUTH_FAIL_LIMIT 3            // so viele abgelehnte Anmeldungen = Passwort gilt als falsch
 
 // --- Bedienung am Geraet ----------------------------------------------------
-#define BUTTON_PIN        0               // Taster "B": kurz = Play/Stop, lang = Einrichtung
+#define BUTTON_PIN        0               // Taster "B": kurz = Play/Stop, lang = Einrichtung/WLAN-Reset
 #define LONG_PRESS_MS     5000
