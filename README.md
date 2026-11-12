@@ -168,6 +168,11 @@ am selben Broker würden sich gegenseitig stören.
 - MQTT läuft unverschlüsselt (Port 1883) und ist für das eigene Heimnetz gedacht.
 - Getestet mit der Board-Variante N16R8 unter Home Assistant mit Mosquitto-Broker.
 
+## Lizenz
+
+GPL-3.0, siehe [LICENSE](LICENSE). Die Wahl folgt aus der beiliegenden Bibliothek ESP32-audioI2S, die unter
+derselben Lizenz steht.
+
 ## Verwendete Bibliotheken
 
 - [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 3.4.4 (GPL-3.0), liegt unter `lib/` bei
