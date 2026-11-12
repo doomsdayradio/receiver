@@ -8,7 +8,7 @@
 // --- Geraet -----------------------------------------------------------------
 #define DEVICE_NAME "Doomsday Radio"      // Anzeigename in Home Assistant
 #define HOSTNAME    "doomsday-radio"      // Netzwerkname (doomsday-radio.local)
-#define FW_VERSION  "1.1.0"
+#define FW_VERSION  "1.2.0"
 
 // --- Audioausgaenge ---------------------------------------------------------
 #define MONO_OUTPUT       true            // Stereo zu Mono mischen (ein Lautsprecher)
@@ -36,3 +36,12 @@
 // --- Bedienung am Geraet ----------------------------------------------------
 #define BUTTON_PIN        0               // Taster "B": kurz = Play/Stop, lang = Einrichtung/WLAN-Reset
 #define LONG_PRESS_MS     5000
+
+// --- Externe Bedienelemente (optional, z.B. im Gehaeuse) --------------------
+// Taster: Schliesser zwischen Pin und GND, Funktion wie Taster "B".
+// LED:    Pin -> Vorwiderstand (220 Ohm) -> LED -> GND. Wabert, solange gespielt wird.
+#define EXT_BUTTON_PIN    2
+#define EXT_LED_PIN       1
+#define EXT_LED_PERIOD_MS 4000            // Dauer eines Wabern-Zyklus
+#define EXT_LED_MIN       0.15f           // dunkelster Punkt beim Wabern (0 = ganz aus)
+#define EXT_LED_MAX_DUTY  4095            // maximale Helligkeit (0 ... 4095)

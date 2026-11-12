@@ -18,6 +18,7 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 - Lautstärke in Home Assistant regelbar, Mono-Mischung für einen einzelnen Lautsprecher
 - Endstufe ist nur aktiv, solange gespielt wird (kein Rauschen im Leerlauf)
 - Zeigt den laufenden Titel an, wenn der Sender ihn mitschickt
+- Optional: externer Taster und externe LED für den Einbau in ein Gehäuse; die LED wabert, solange gespielt wird
 - Firmware-Updates per WLAN (OTA), wenn ein Passwort vergeben ist
 
 ### Entitäten in Home Assistant
@@ -32,7 +33,7 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 
 ### Bedienung am Gerät
 
-| Taster „B“ | Wirkung |
+| Taster „B“ oder externer Taster | Wirkung |
 |---|---|
 | kurz drücken | Play / Stop |
 | 5 Sekunden halten, WLAN verbunden | Einrichtungs-Hotspot öffnen, z. B. um MQTT zu ändern; die WLAN-Daten bleiben erhalten |
@@ -47,6 +48,9 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 | flackert hektisch | WLAN lehnt die Anmeldung ab, Passwort vermutlich falsch |
 | Doppelblitz alle 1,5 Sekunden | Fehler: Audio-Chip nicht ansprechbar |
 
+Die externe LED zeigt Einrichtung, WLAN-Ablehnung und Fehler mit denselben Blinkmustern an wie die Status-LED.
+Im Normalbetrieb ist sie bei Stopp aus, pulsiert schnell beim Verbinden und wabert sanft beim Spielen.
+
 ## Hardware
 
 - YB-ESP32-S3-DAC, Variante N16R8 (für N8R2 siehe Kommentar in [platformio.ini](platformio.ini))
@@ -55,6 +59,21 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 - Stromversorgung 5 V / 1 A über USB-C
 
 Ausgänge, Pegel und Mono/Stereo stehen in [include/config.h](include/config.h).
+
+### Externer Taster und externe LED (optional)
+
+Beides hängt an drei benachbarten Pins oben rechts am Board (Funkmodul oben, USB-Buchse unten): GND, GPIO1, GPIO2.
+
+```
+GPIO1 ──[ 220 Ω ]──►|── GND        LED (Anode am Widerstand, Kathode an GND)
+GPIO2 ──[ Taster ]───── GND        Schließer, kein rastender Schalter
+```
+
+- LED: 3 mm, Vorwiderstand 220 Ω für Rot, Gelb oder Grün; 68 bis 100 Ω für Blau oder Weiß
+- Taster: kein Widerstand nötig, der Pull-up ist intern
+- Pins, Wabern-Tempo und Helligkeit stehen in [include/config.h](include/config.h)
+
+Ohne angeschlossene Bauteile bleibt alles beim Alten; die Pins dürfen offen bleiben.
 
 ## Bauen und Flashen
 

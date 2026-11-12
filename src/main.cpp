@@ -3,7 +3,7 @@
 
   Spielt einen fest eingestellten Internetradio-Stream auf dem YB-ESP32-S3-DAC.
   Bedienung: Play/Stop und Lautstaerke ueber Home Assistant (MQTT), Play/Stop
-  auch ueber den Taster "B" am Board. Das Radio laeuft auch ohne Home Assistant;
+  auch ueber den Taster "B" am Board oder einen externen Taster. Das Radio laeuft auch ohne Home Assistant;
   der letzte Zustand bleibt ueber einen Stromausfall erhalten.
 
   Einrichtung: Ohne gespeichertes WLAN oeffnet das Geraet einen Hotspot
@@ -237,40 +237,76 @@ static void longPress() {
 }
 
 // Kurzer Druck: Play/Stop. Langer Druck: Einrichtung (siehe longPress).
-static void handleButton() {
-  static bool pressed = false;
-  static bool longHandled = false;
-  static uint32_t pressedAt = 0;
-  const bool down = digitalRead(BUTTON_PIN) == LOW;
+// Gilt fuer den Taster "B" am Board und den externen Taster.
+struct Button {
+  uint8_t pin;
+  bool pressed = false;
+  bool longHandled = false;
+  uint32_t pressedAt = 0;
+};
 
-  if (down && !pressed) {
-    pressed = true;
-    longHandled = false;
-    pressedAt = millis();
-  } else if (down && !longHandled && millis() - pressedAt >= LONG_PRESS_MS) {
-    longHandled = true;
+static void pollButton(Button &b) {
+  const bool down = digitalRead(b.pin) == LOW;
+
+  if (down && !b.pressed) {
+    b.pressed = true;
+    b.longHandled = false;
+    b.pressedAt = millis();
+  } else if (down && !b.longHandled && millis() - b.pressedAt >= LONG_PRESS_MS) {
+    b.longHandled = true;
     longPress();
-  } else if (!down && pressed) {
-    pressed = false;
-    if (!longHandled && millis() - pressedAt > 50) setWantPlay(!g_wantPlay);
+  } else if (!down && b.pressed) {
+    b.pressed = false;
+    if (!b.longHandled && millis() - b.pressedAt > 50) setWantPlay(!g_wantPlay);
   }
 }
 
-static void updateLed() {
+static void handleButtons() {
+  static Button boardButton{BUTTON_PIN};
+  static Button extButton{EXT_BUTTON_PIN};
+  pollButton(boardButton);
+  pollButton(extButton);
+}
+
+// Helligkeit 0..1 einer weichen Schwingung mit der Periode periodMs
+static float breathe(uint32_t periodMs) {
+  const float phase = (millis() % periodMs) / (float)periodMs;
+  return 0.5f - 0.5f * cosf(phase * 2.0f * PI);
+}
+
+// Status-LED am Board (an/aus) und externe LED (gedimmt).
+// Stoerungen zeigen beide gleich an; im Normalbetrieb wabert die externe LED.
+static void updateLeds() {
   bool on = false;
+  float level = -1.0f;                           // < 0: externe LED folgt "on"
+
   if (wm.getConfigPortalActive()) {
     on = (millis() % 1000) < 100;                // kurzer Blitz: Einrichtung aktiv
   } else if (wifiRejected()) {
     on = ((millis() / 40) * 7 % 5) < 2;          // hektisches Flackern: WLAN-Passwort falsch
   } else {
     switch (g_status.load()) {
-      case Status::Stopped:    on = false; break;
-      case Status::Connecting: on = (millis() / 500) % 2; break;
-      case Status::Playing:    on = true; break;
-      case Status::Error:      on = (millis() % 1500) < 100 || ((millis() % 1500) > 250 && (millis() % 1500) < 350); break;   // Doppelblitz
+      case Status::Stopped:
+        on = false;
+        break;
+      case Status::Connecting:
+        on = (millis() / 500) % 2;
+        level = breathe(700);                    // schnelles Pulsieren
+        break;
+      case Status::Playing:
+        on = true;
+        level = EXT_LED_MIN + (1.0f - EXT_LED_MIN) * breathe(EXT_LED_PERIOD_MS);   // sanftes Wabern
+        break;
+      case Status::Error:                        // Doppelblitz
+        on = (millis() % 1500) < 100 || ((millis() % 1500) > 250 && (millis() % 1500) < 350);
+        break;
     }
   }
   digitalWrite(LED_BUILTIN, on ? HIGH : LOW);
+
+  if (level < 0.0f) level = on ? 1.0f : 0.0f;
+  // Quadrieren gleicht die Helligkeitswahrnehmung des Auges aus
+  ledcWrite(EXT_LED_PIN, (uint32_t)(level * level * EXT_LED_MAX_DUTY));
 }
 
 // ---------------------------------------------------------------------------
@@ -498,6 +534,8 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LOW);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(EXT_BUTTON_PIN, INPUT_PULLUP);
+  ledcAttach(EXT_LED_PIN, 5000, 12);   // 5 kHz, 12 Bit: flimmerfrei und fein abgestuft
 
   Serial.begin(115200);
   Serial.printf("\n%s, Firmware %s\n", DEVICE_NAME, FW_VERSION);
@@ -554,8 +592,8 @@ void setup() {
 void loop() {
   static bool otaReady = false;
 
-  handleButton();
-  updateLed();
+  handleButtons();
+  updateLeds();
   wm.process();
 
   if (g_restartAt && (int32_t)(millis() - g_restartAt) >= 0) {
