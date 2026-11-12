@@ -141,7 +141,9 @@ cards:
     entity: sensor.doomsday_radio_titel
 ```
 
-MQTT-Topics liegen unter `doomsday-radio-<id>/…`; `<id>` sind die letzten drei Bytes der MAC-Adresse.
+MQTT-Topics liegen unter `doomsday-radio-<id>/…`. `<id>` sollte die letzten drei Bytes der MAC-Adresse enthalten,
+ist derzeit aber immer `000000` (bekannter Fehler). Mit einem einzelnen Gerät hat das keine Auswirkung; zwei Geräte
+am selben Broker würden sich gegenseitig stören.
 
 ## Verhalten im Betrieb
 
