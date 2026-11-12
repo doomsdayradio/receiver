@@ -4,6 +4,8 @@ Firmware für das Board [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-
 fest eingestellten Internetradio-Stream spielt: [Doomsday Radio](https://doomsday.radio).
 Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 
+![Doomsday Radio als Bereich in einem Home-Assistant-Dashboard](docs/home-assistant.png)
+
 ## Funktionen
 
 - Fester Stream (`STREAM_URL` in [include/config.h](include/config.h)), MP3 über HTTPS
@@ -56,7 +58,11 @@ Ausgänge, Pegel und Mono/Stereo stehen in [include/config.h](include/config.h).
 
 ## Bauen und Flashen
 
-Voraussetzung ist [PlatformIO](https://platformio.org/install/cli).
+Voraussetzung ist [PlatformIO](https://platformio.org/install/cli). Der erste Build lädt Toolchain und Framework
+herunter (mehrere GB) und dauert entsprechend; spätere Builds brauchen etwa eine Minute.
+
+Das Board per USB-C anschließen, ein Treiber ist unter macOS nicht nötig. Es geht beim Flashen von selbst in den
+Flash-Modus. Falls nicht: Taster „B“ halten, „R“ kurz drücken, „B“ loslassen.
 
 ```bash
 pio run -t upload
@@ -105,7 +111,8 @@ Das Board funkt nur im 2,4-GHz-Band.
 ## Home Assistant
 
 Das Gerät meldet sich per MQTT Discovery selbst an; eine eigene Integration oder YAML ist nicht nötig. Nach dem
-Zuordnen zu einem Raum lassen sich die Entitäten wie gewohnt auf Dashboards verwenden, zum Beispiel als Kacheln:
+Zuordnen zu einem Raum lassen sich die Entitäten wie gewohnt auf Dashboards verwenden. Der Bereich aus dem
+Bild oben ist ein Abschnitt (Section) mit dieser Konfiguration:
 
 ```yaml
 type: grid
@@ -156,7 +163,10 @@ am selben Broker würden sich gegenseitig stören.
 ## Hinweise
 
 - Das TLS-Zertifikat des Streams wird nicht geprüft (Standard der Audio-Bibliothek).
-- Der Einrichtungs-Hotspot ist unverschlüsselt und schließt nach 5 Minuten wieder.
+- Der Einrichtungs-Hotspot ist unverschlüsselt. Bei der Ersteinrichtung bleibt er offen, bis ein WLAN gespeichert
+  ist; per Taster geöffnet schließt er nach 5 Minuten wieder.
+- MQTT läuft unverschlüsselt (Port 1883) und ist für das eigene Heimnetz gedacht.
+- Getestet mit der Board-Variante N16R8 unter Home Assistant mit Mosquitto-Broker.
 
 ## Verwendete Bibliotheken
 
@@ -164,3 +174,5 @@ am selben Broker würden sich gegenseitig stören.
 - [TLV320DAC3101](https://github.com/yellobyte/TLV320DAC3101) (MIT)
 - [WiFiManager](https://github.com/tzapu/WiFiManager) (MIT)
 - [PubSubClient](https://github.com/knolleary/pubsubclient) (MIT)
+- [Adafruit TLV320 I2S](https://github.com/adafruit/Adafruit_TLV320_I2S) und
+  [Adafruit BusIO](https://github.com/adafruit/Adafruit_BusIO), von der DAC-Bibliothek benötigt
