@@ -401,12 +401,16 @@ static WiFiManagerParameter pPass("pass", "MQTT-Passwort", "", 64, "type=\"passw
 static WiFiManagerParameter pOta("ota", "Passwort f&uuml;r Firmware-Updates per WLAN (leer = aus)", "", 32,
                                  "type=\"password\"");
 
+static void loadString(const char *key, char *out, size_t len) {
+  if (prefs.isKey(key)) prefs.getString(key, out, len);
+}
+
 static void loadSettings() {
-  prefs.getString("mqttHost", mqttHost, sizeof(mqttHost));
-  prefs.getString("mqttPort", mqttPort, sizeof(mqttPort));
-  prefs.getString("mqttUser", mqttUser, sizeof(mqttUser));
-  prefs.getString("mqttPass", mqttPass, sizeof(mqttPass));
-  prefs.getString("otaPass", otaPass, sizeof(otaPass));
+  loadString("mqttHost", mqttHost, sizeof(mqttHost));
+  loadString("mqttPort", mqttPort, sizeof(mqttPort));
+  loadString("mqttUser", mqttUser, sizeof(mqttUser));
+  loadString("mqttPass", mqttPass, sizeof(mqttPass));
+  loadString("otaPass", otaPass, sizeof(otaPass));
   if (!strlen(mqttPort)) strlcpy(mqttPort, "1883", sizeof(mqttPort));
   mqttEnabled = strlen(mqttHost) > 0;
 }
@@ -427,7 +431,8 @@ static void setupPortal() {
   wm.setHostname(HOSTNAME);
   wm.setConfigPortalBlocking(false);
   wm.setParamsPage(true);                        // MQTT/OTA auf eigener Seite "Setup"
-  wm.setMenu({"wifi", "param", "sep", "exit"});
+  static std::vector<const char *> menu = {"wifi", "param", "sep", "exit"};
+  wm.setMenu(menu);
   wm.setSaveParamsCallback([]() {
     prefs.putString("mqttHost", pHost.getValue());
     prefs.putString("mqttPort", pPort.getValue());
