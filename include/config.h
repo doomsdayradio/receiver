@@ -7,9 +7,9 @@
 #define STREAM_URL "https://stream.doomsday.radio/live"
 
 // --- Geraet -----------------------------------------------------------------
-#define DEVICE_NAME "Doomsday Radio"      // Anzeigename (Home Assistant, Portal, Serial)
-#define HOSTNAME    "doomsday-radio"      // mDNS/OTA: doomsday-radio.local
-#define FW_VERSION  "1.2.0"               // erscheint in HA Discovery und beim Startlog
+#define DEVICE_NAME "Doomsday Radio"      // Anzeigename; die Kennung wird angehaengt
+#define HOSTNAME    "doomsday-radio"      // plus -<nummer>, z.B. doomsday-radio-184293.local
+#define FW_VERSION  "1.3.0"               // erscheint in HA Discovery und beim Startlog
 
 // --- Audioausgaenge ---------------------------------------------------------
 // SPEAKER_VOLUME / HEADPHONE_VOLUME: Pegel im DAC-Chip (0..127), nicht die
@@ -32,7 +32,7 @@
 #define STALL_TIMEOUT_MS  10000           // keine Audiodaten so lange = Stream gilt als haengend
 
 // --- Einrichtung ------------------------------------------------------------
-#define SETUP_AP_NAME     "DoomsdayRadio-Setup"   // SSID des Einrichtungs-Hotspots
+#define SETUP_AP_NAME     "DoomsdayRadio-Setup"   // plus -<nummer>, z.B. DoomsdayRadio-Setup-184293
 #define SETUP_TIMEOUT_S   300             // Timeout nur bei Hotspot per Taster (WLAN ok);
                                           // Ersteinrichtung bleibt offen bis WLAN gespeichert
 #define WIFI_AUTH_FAIL_LIMIT 3            // abgelehnte Anmeldungen in Folge = Passwort falsch

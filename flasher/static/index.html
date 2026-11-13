@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doomsday Radio flashen</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">YB-ESP32-S3-DAC</p>
+      <h1>Doomsday Radio flashen</h1>
+      <p class="lede">
+        Board per USB-C anschließen. Der ESP32-S3 (USB-Kennung 303A) wird erkannt,
+        ein Klick baut die Firmware und schreibt sie auf das Board.
+      </p>
+    </header>
+
+    <section class="panel" aria-live="polite">
+      <div class="row">
+        <span id="dot" class="dot"></span>
+        <div>
+          <p id="status" class="status">Suche Board …</p>
+          <p id="detail" class="detail"></p>
+        </div>
+        <span id="version" class="version"></span>
+      </div>
+      <label class="port-label" id="port-label" hidden>
+        Port
+        <select id="port"></select>
+      </label>
+      <button id="flash" type="button" disabled>Firmware flashen</button>
+      <p id="hint" class="hint"></p>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="row tight">
+        <h2>Ausgabe</h2>
+        <button id="clear" type="button" class="ghost">Leeren</button>
+      </div>
+      <pre id="log" aria-live="polite">Noch nichts geflasht.</pre>
+    </section>
+
+    <footer>
+      <p>Nach dem ersten Start: Hotspot <strong>DoomsdayRadio-Setup-&lt;Nummer&gt;</strong>, sonst <code>http://192.168.4.1</code>.</p>
+      <p>Geht das Board nicht in den Flash-Modus: Taster B halten, R kurz drücken, B loslassen.</p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -19,6 +19,7 @@
 #include <Arduino.h>
 #include <ArduinoOTA.h>
 #include <Preferences.h>
+#include <esp_system.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
@@ -58,8 +59,12 @@ static std::atomic<bool> g_titleDirty{false};
 static SemaphoreHandle_t g_titleMutex;
 static char g_title[256] = "-";
 
-static char uid[32];     // z.B. doomsday_radio_a1b2c3
-static char base[40];    // MQTT-Basis-Topic, z.B. doomsday-radio-a1b2c3
+static char g_id[8];            // sechsstellige Kennung, einmal erzeugt und in NVS gespeichert
+static char g_hostname[40];     // doomsday-radio-<kennung>
+static char g_apName[40];       // DoomsdayRadio-Setup-<kennung>
+static char g_deviceName[48];   // Anzeigename inklusive Kennung
+static char uid[32];            // doomsday_radio_<kennung>
+static char base[40];           // MQTT-Basis-Topic doomsday-radio-<kennung>
 
 // ---------------------------------------------------------------------------
 // Audio
@@ -196,9 +201,9 @@ static void setVolume(int percent) {
 
 static void startSetupPortal(bool withTimeout) {
   if (wm.getConfigPortalActive()) return;
-  Serial.println("[setup] Hotspot \"" SETUP_AP_NAME "\" geoeffnet");
+  Serial.printf("[setup] Hotspot \"%s\" geoeffnet\n", g_apName);
   wm.setConfigPortalTimeout(withTimeout ? SETUP_TIMEOUT_S : 0);
-  wm.startConfigPortal(SETUP_AP_NAME);
+  wm.startConfigPortal(g_apName);
 }
 
 // Das WLAN lehnt die Anmeldung wiederholt ab: sehr wahrscheinlich falsches Passwort.
@@ -326,9 +331,9 @@ static void publishEntity(const char *component, const char *key, const char *ex
   snprintf(cfgTopic, sizeof(cfgTopic), "homeassistant/%s/%s/%s/config", component, uid, key);
   snprintf(payload, sizeof(payload),
            "{\"uniq_id\":\"%s_%s\",\"avty_t\":\"%s/availability\",%s,"
-           "\"dev\":{\"ids\":[\"%s\"],\"name\":\"" DEVICE_NAME "\",\"mf\":\"yellobyte\","
+           "\"dev\":{\"ids\":[\"%s\"],\"name\":\"%s\",\"mf\":\"yellobyte\","
            "\"mdl\":\"YB-ESP32-S3-DAC\",\"sw\":\"" FW_VERSION "\"}}",
-           uid, key, base, extra, uid);
+           uid, key, base, extra, uid, g_deviceName);
   mqtt.publish(cfgTopic, payload, true);
 }
 
@@ -503,8 +508,8 @@ static void setupPortal() {
   wm.addParameter(&pPass);
   wm.addParameter(&pOta);
 
-  wm.setTitle(DEVICE_NAME);
-  wm.setHostname(HOSTNAME);
+  wm.setTitle(g_deviceName);
+  wm.setHostname(g_hostname);
   wm.setConfigPortalBlocking(false);
   wm.setParamsPage(true);                        // MQTT/OTA auf eigener Seite "Setup"
   static std::vector<const char *> menu = {"wifi", "param", "sep", "exit"};
@@ -521,8 +526,24 @@ static void setupPortal() {
   wm.setSaveConfigCallback([]() { g_restartAt = millis() + 2000; });   // WLAN gespeichert
 }
 
+// Sechsstellige Kennung, einmal pro Geraet und dauerhaft gespeichert.
+// Haengt an WLAN-Name, Einrichtungs-Hotspot, MQTT und Home Assistant.
+static void loadIdentity() {
+  uint32_t n = prefs.getUInt("devid", 0);
+  if (n < 100000 || n > 999999) {
+    n = 100000 + (esp_random() % 900000);
+    prefs.putUInt("devid", n);
+  }
+  snprintf(g_id, sizeof(g_id), "%lu", static_cast<unsigned long>(n));
+  snprintf(g_hostname, sizeof(g_hostname), HOSTNAME "-%s", g_id);
+  snprintf(g_apName, sizeof(g_apName), SETUP_AP_NAME "-%s", g_id);
+  snprintf(g_deviceName, sizeof(g_deviceName), DEVICE_NAME " %s", g_id);
+  snprintf(uid, sizeof(uid), "doomsday_radio_%s", g_id);
+  snprintf(base, sizeof(base), HOSTNAME "-%s", g_id);
+}
+
 static void setupOta() {
-  ArduinoOTA.setHostname(HOSTNAME);
+  ArduinoOTA.setHostname(g_hostname);
   if (!strlen(otaPass)) return;                  // ohne Passwort kein OTA
   ArduinoOTA.setPassword(otaPass);
   ArduinoOTA.onStart([]() { g_otaActive = true; });   // Wiedergabe pausiert waehrend des Updates
@@ -538,7 +559,6 @@ void setup() {
   ledcAttach(EXT_LED_PIN, 5000, 12);   // 5 kHz, 12 Bit: flimmerfrei und fein abgestuft
 
   Serial.begin(115200);
-  Serial.printf("\n%s, Firmware %s\n", DEVICE_NAME, FW_VERSION);
 
   g_titleMutex = xSemaphoreCreateMutex();
 
@@ -546,16 +566,14 @@ void setup() {
   g_wantPlay = prefs.getBool("on", DEFAULT_ON);
   g_volume = prefs.getUChar("vol", DEFAULT_VOLUME);
   loadSettings();
+  loadIdentity();
+  Serial.printf("\n%s, Firmware %s\n", g_deviceName, FW_VERSION);
+  Serial.printf("[id] %s, WLAN %s, Hotspot %s\n", g_id, g_hostname, g_apName);
 
   WiFi.mode(WIFI_STA);
-  uint8_t mac[6];
-  WiFi.macAddress(mac);
-  snprintf(uid, sizeof(uid), "doomsday_radio_%02x%02x%02x", mac[3], mac[4], mac[5]);
-  snprintf(base, sizeof(base), "doomsday-radio-%02x%02x%02x", mac[3], mac[4], mac[5]);
-
   setupPortal();
   WiFi.onEvent(onWifiEvent);
-  WiFi.setHostname(HOSTNAME);
+  WiFi.setHostname(g_hostname);
   WiFi.setSleep(false);            // stabileres Streaming
   WiFi.setAutoReconnect(true);
   if (wm.getWiFiIsSaved()) {

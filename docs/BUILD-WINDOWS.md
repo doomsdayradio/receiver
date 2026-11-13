@@ -122,7 +122,7 @@ Baudrate: **115200** (wie `monitor_speed` in `platformio.ini`).
 
 ## Nach dem Flashen
 
-1. Hotspot `DoomsdayRadio-Setup` mit dem Handy verbinden (sonst `http://192.168.4.1`).
+1. Hotspot `DoomsdayRadio-Setup-<nummer>` mit dem Handy verbinden (sonst `http://192.168.4.1`). Die Nummer steht in der seriellen Ausgabe.
 2. Optional MQTT für Home Assistant eintragen.
 3. Unter **Configure WiFi** WLAN wählen — Gerät startet neu und spielt.
 

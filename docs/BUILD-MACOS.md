@@ -87,7 +87,7 @@ Baudrate: **115200**. Der Monitor braucht ein interaktives Terminal (Terminal.ap
 
 ## Nach dem Flashen
 
-1. Hotspot `DoomsdayRadio-Setup` mit dem Handy verbinden (sonst `http://192.168.4.1`).
+1. Hotspot `DoomsdayRadio-Setup-<nummer>` mit dem Handy verbinden (sonst `http://192.168.4.1`). Die Nummer steht in der seriellen Ausgabe.
 2. Optional MQTT für Home Assistant eintragen.
 3. Unter **Configure WiFi** WLAN wählen — Gerät startet neu und spielt.
 
@@ -101,7 +101,7 @@ Sobald im Einrichtungsportal ein OTA-Passwort vergeben ist:
 DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload
 ```
 
-Damit mDNS (`doomsday-radio.local`) zuverlässig auflöst, müssen Mac und Radio im selben 2,4-GHz-WLAN sein. Bei Problemen IP statt Hostname in `platformio.ini` unter `[env:ota]` / `upload_port` prüfen bzw. temporär die IP setzen:
+Damit mDNS (`doomsday-radio-<nummer>.local`) zuverlässig auflöst, müssen Mac und Radio im selben 2,4-GHz-WLAN sein. Bei Problemen IP statt Hostname in `platformio.ini` unter `[env:ota]` / `upload_port` prüfen bzw. temporär die IP setzen:
 
 ```bash
 DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload --upload-port 192.168.1.42
@@ -115,7 +115,7 @@ DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload --upload-port 192.16
 | Upload hängt / verbindet nicht | Flash-Modus manuell: B halten → R tippen → B loslassen |
 | Falsche Flash-Größe / Board | Variante N16R8 ist Default in `platformio.ini`; für N8R2 Kommentar dort beachten |
 | `cu.*` vs. `tty.*` | Immer `cu.usbmodem…` für Upload und Monitor |
-| OTA findet Gerät nicht | Gleiches WLAN, 2,4 GHz, ggf. IP statt `doomsday-radio.local` |
+| OTA findet Gerät nicht | Gleiches WLAN, 2,4 GHz, Hostname `doomsday-radio-<nummer>.local`, ggf. IP |
 | Erster Build wirkt „hängend“ | Normal: großer Download; warten, bis Unpack bei 100 % ist |
 
 ## Kurzreferenz

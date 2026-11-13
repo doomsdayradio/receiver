@@ -97,6 +97,20 @@ pio run -t upload
 pio device monitor
 ```
 
+Lokal im Browser, mit automatischer Erkennung des Boards (USB-Kennung `303A`):
+
+```bash
+python flasher/server.py
+```
+
+Dieselbe Erkennung als Skript, wenn das Board per USB hängt. Es sucht den Port und flasht ohne weitere Angaben:
+
+```bash
+python scripts/flash.py
+```
+
+`python scripts/flash.py --list` zeigt die Ports, `--port COMx` setzt einen Port fest.
+
 Spätere Updates per WLAN, mit dem im Einrichtungsportal vergebenen Passwort:
 
 ```bash
@@ -105,12 +119,12 @@ DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload
 
 ## Einrichtung
 
-1. Nach dem ersten Start öffnet das Gerät den Hotspot `DoomsdayRadio-Setup`. Mit dem Handy verbinden,
+1. Nach dem ersten Start öffnet das Gerät den Hotspot `DoomsdayRadio-Setup-<nummer>`. Die sechsstellige Nummer steht auch in der seriellen Ausgabe. Mit dem Handy verbinden,
    die Einrichtungsseite öffnet sich (sonst `http://192.168.4.1` aufrufen).
 2. Unter **Setup** den MQTT-Broker von Home Assistant eintragen (Adresse, Port, Benutzer, Passwort) und
    optional ein Passwort für Firmware-Updates. Ohne Broker läuft das Radio eigenständig.
 3. Unter **Configure WiFi** das WLAN auswählen und das Passwort eingeben. Das Gerät startet neu und spielt.
-4. In Home Assistant erscheint das Gerät „Doomsday Radio“ unter *Einstellungen → Geräte & Dienste → MQTT*
+4. In Home Assistant erscheint das Gerät „Doomsday Radio“ mit seiner Nummer unter *Einstellungen → Geräte & Dienste → MQTT*
    und kann dort einem Raum zugeordnet werden.
 
 Home Assistant braucht dafür die MQTT-Integration mit einem Broker, zum Beispiel das Mosquitto-Add-on.
@@ -122,7 +136,7 @@ Home Assistant braucht dafür die MQTT-Integration mit einem Broker, zum Beispie
   zum Starten braucht.
 - **Falsches Passwort:** Lehnt das WLAN die Anmeldung dreimal in Folge ab, flackert die LED hektisch. Taster „B“
   5 Sekunden halten: Die WLAN-Daten werden gelöscht, das Gerät startet neu und öffnet den Hotspot
-  `DoomsdayRadio-Setup` für eine neue Einrichtung. MQTT-Einstellungen, Lautstärke und Play/Stop bleiben erhalten.
+  `DoomsdayRadio-Setup-<nummer>` für eine neue Einrichtung. MQTT-Einstellungen, Lautstärke, Play/Stop und die Kennung bleiben erhalten.
 - **Anderes WLAN, MQTT ändern:** Bei bestehender Verbindung den Taster 5 Sekunden halten und im Hotspot die
   neuen Daten eintragen.
 - **Alles zurücksetzen** (auch MQTT und Lautstärke), per USB (löscht die NVS-Partition):
@@ -174,9 +188,7 @@ cards:
     entity: sensor.doomsday_radio_titel
 ```
 
-MQTT-Topics liegen unter `doomsday-radio-<id>/…`. `<id>` sollte die letzten drei Bytes der MAC-Adresse enthalten,
-ist derzeit aber immer `000000` (bekannter Fehler). Mit einem einzelnen Gerät hat das keine Auswirkung; zwei Geräte
-am selben Broker würden sich gegenseitig stören.
+Beim ersten Start zieht das Gerät eine sechsstellige Zufallszahl und speichert sie. Dieselbe Zahl hängt am WLAN-Namen (`doomsday-radio-<nummer>`, auch `doomsday-radio-<nummer>.local`), am Einrichtungs-Hotspot, an den MQTT-Topics `doomsday-radio-<nummer>/…` und an der Home-Assistant-Geräte-ID. Sie bleibt über Neustart und Stromausfall erhalten, deshalb stören sich mehrere Geräte am selben Broker nicht. Die Entity-IDs im Beispiel oben können die Nummer enthalten; in Home Assistant die tatsächlichen IDs vom Gerät übernehmen. Für ein Firmware-Update per WLAN den Hostnamen mit Nummer als Port angeben.
 
 ## Verhalten im Betrieb
 
