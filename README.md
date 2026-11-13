@@ -114,7 +114,16 @@ python scripts/flash.py
 Spätere Updates per WLAN, mit dem im Einrichtungsportal vergebenen Passwort:
 
 ```bash
-DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload
+DOOMSDAY_OTA_PASSWORD=meinpasswort pio run -e ota -t upload --upload-port doomsday-radio-<nummer>.local
+```
+
+Fertige Images liegen als [GitHub Release](https://github.com/doomsdayradio/receiver/releases). Ein Tag `v*` startet den Build und hängt zwei Dateien an:
+
+- `doomsday-radio-<version>-factory.bin` — Bootloader, Partitionen und Programm, Flash ab Adresse 0
+- `doomsday-radio-<version>.bin` — nur das Programm, Flash ab Adresse `0x10000`
+
+```bash
+esptool --chip esp32s3 --port COM7 write-flash 0x0 doomsday-radio-1.3.0-factory.bin
 ```
 
 ## Einrichtung

@@ -1,0 +1,49 @@
+name: Firmware-Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  firmware:
+    name: Bauen und veröffentlichen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: PlatformIO installieren
+        run: pip install --upgrade platformio
+
+      - name: Firmware bauen
+        run: pio run -e usb
+
+      - name: Images benennen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          cp .pio/build/usb/firmware.factory.bin "dist/doomsday-radio-${version}-factory.bin"
+          cp .pio/build/usb/firmware.bin "dist/doomsday-radio-${version}.bin"
+
+      - name: GitHub Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          files: dist/*
+          body: |
+            Firmware für das YB-ESP32-S3-DAC, Variante N16R8.
+
+            - `doomsday-radio-<version>-factory.bin` enthält Bootloader, Partitionen und Programm. Flash ab Adresse 0.
+            - `doomsday-radio-<version>.bin` ist nur das Programm. Flash ab Adresse 0x10000.
+
+            ```bash
+            esptool --chip esp32s3 --port <port> write-flash 0x0 doomsday-radio-<version>-factory.bin
+            ```
