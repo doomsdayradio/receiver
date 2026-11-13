@@ -17,6 +17,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from flasher.core import DeviceCache, FlashSession, choose_port, firmware_version, is_target_board
+from flasher.guides import guide_html
 
 STATIC = Path(__file__).resolve().parent / "static"
 devices = DeviceCache()
@@ -38,6 +39,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/log":
             self._log()
+            return
+        if path == "/api/guide":
+            self._guide()
             return
         if path == "/":
             self._file(STATIC / "index.html")
@@ -100,6 +104,16 @@ class Handler(BaseHTTPRequestHandler):
                 "port": snap["port"],
             },
         )
+
+    def _guide(self) -> None:
+        query = parse_qs(urlparse(self.path).query)
+        guide_id = query.get("id", ["web"])[0]
+        try:
+            html = guide_html(guide_id)
+        except KeyError:
+            self._json(404, {"error": "unbekannte Anleitung"})
+            return
+        self._json(200, {"html": html})
 
     def _log(self) -> None:
         query = parse_qs(urlparse(self.path).query)

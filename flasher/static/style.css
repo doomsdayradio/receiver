@@ -155,7 +155,7 @@ select {
   padding: 0;
 }
 
-pre {
+#log {
   margin: 0;
   min-height: 220px;
   max-height: 420px;
@@ -171,3 +171,80 @@ pre {
 
 footer { margin-top: 22px; display: grid; gap: 6px; font-size: 14px; }
 code { color: var(--text); }
+
+.nav, .os-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.os-nav { margin-top: 10px; }
+
+.nav a, .os-nav a {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav a[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.os-nav a[aria-current="page"] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.nav a[hidden], .os-nav[hidden], #tool[hidden] { display: none; }
+
+.prose h1 {
+  margin: 0 0 12px;
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.prose h2, .prose h3 {
+  margin: 1.3em 0 0.4em;
+  font-size: 20px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+.prose h3 { font-size: 16px; }
+
+.prose p, .prose li { color: var(--muted); }
+
+.prose a { color: var(--warn); }
+
+.prose ul, .prose ol { margin: 0.4em 0 0.8em; padding-left: 1.2em; }
+
+.prose pre {
+  min-height: 0;
+  margin: 0.8em 0;
+}
+
+.prose table {
+  width: 100%;
+  margin: 0.8em 0;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.prose th, .prose td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--log);
+}

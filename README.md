@@ -79,37 +79,11 @@ Ohne angeschlossene Bauteile bleibt alles beim Alten; die Pins dürfen offen ble
 
 Voraussetzung ist [PlatformIO](https://platformio.org/install/cli). Der erste Build lädt Toolchain und Framework
 herunter (mehrere GB) und dauert entsprechend; spätere Builds brauchen etwa eine Minute.
+Die Anleitungen stehen jeweils nur in einer Datei. Die lokale Seite liest dieselben Dateien.
 
-Plattformspezifische Hinweise:
-
-- Windows: [docs/BUILD-WINDOWS.md](docs/BUILD-WINDOWS.md) (Pfadlängengrenze, COM-Port)
-- Linux: [docs/BUILD-LINUX.md](docs/BUILD-LINUX.md) (udev, `dialout`, `/dev/ttyACM*`)
-- macOS: [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md) (kein Extra-Treiber, `/dev/cu.usbmodem*`)
-
-Das Board per USB-C anschließen, ein Treiber ist unter macOS nicht nötig. Es geht beim Flashen von selbst in den
-Flash-Modus. Falls nicht: Taster „B“ halten, „R“ kurz drücken, „B“ loslassen.
-
-```bash
-pio run -t upload
-```
-
-```bash
-pio device monitor
-```
-
-Lokal im Browser, mit automatischer Erkennung des Boards (USB-Kennung `303A`):
-
-```bash
-python flasher/server.py
-```
-
-Dieselbe Erkennung als Skript, wenn das Board per USB hängt. Es sucht den Port und flasht ohne weitere Angaben:
-
-```bash
-python scripts/flash.py
-```
-
-`python scripts/flash.py --list` zeigt die Ports, `--port COMx` setzt einen Port fest.
+- Manuell: [Windows](docs/BUILD-WINDOWS.md), [Linux](docs/BUILD-LINUX.md), [macOS](docs/BUILD-MACOS.md)
+- Per Skript, wenn das Board am USB hängt: [docs/BUILD-SCRIPT.md](docs/BUILD-SCRIPT.md)
+- Im Browser: [docs/BUILD-WEB.md](docs/BUILD-WEB.md) (`python flasher/server.py`)
 
 Spätere Updates per WLAN, mit dem im Einrichtungsportal vergebenen Passwort:
 

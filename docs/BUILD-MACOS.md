@@ -2,7 +2,7 @@
 
 Kurzanleitung zum Bauen und Flashen der Doomsday-Radio-Firmware unter macOS für das Board **YB-ESP32-S3-DAC** (N16R8).
 
-Allgemeine Produkt- und Einrichtungsinfos stehen in der [README](../README.md). Windows: [BUILD-WINDOWS.md](BUILD-WINDOWS.md). Linux: [BUILD-LINUX.md](BUILD-LINUX.md).
+Allgemeine Produkt- und Einrichtungsinfos stehen in der [README](../README.md). Windows: [BUILD-WINDOWS.md](BUILD-WINDOWS.md). Linux: [BUILD-LINUX.md](BUILD-LINUX.md). Skript: [BUILD-SCRIPT.md](BUILD-SCRIPT.md). Web-Flasher: [BUILD-WEB.md](BUILD-WEB.md).
 
 ## Voraussetzungen
 
