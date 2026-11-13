@@ -17,7 +17,7 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from flasher.core import DeviceCache, FlashSession, choose_port, firmware_version, is_target_board
-from flasher.guides import guide_html
+from flasher.guides import guide_html, write_static_guides
 
 STATIC = Path(__file__).resolve().parent / "static"
 devices = DeviceCache()
@@ -153,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
+    write_static_guides()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     url = f"http://{args.host}:{args.port}/"

@@ -17,8 +17,24 @@ GUIDES: dict[str, Path] = {
 }
 
 
+STATIC_GUIDES = ROOT / "flasher" / "static" / "guides"
+
+
 def guide_html(guide_id: str) -> str:
     path = GUIDES.get(guide_id)
     if path is None or not path.is_file():
         raise KeyError(guide_id)
     return markdown_to_html(path.read_text(encoding="utf-8"))
+
+
+def write_static_guides(directory: Path | None = None) -> None:
+    """Schreibt die gerenderten Anleitungen neben die Webseite.
+
+    Ein statischer Server hat keine /api/guide-Route. Die Dateien stammen
+    weiter aus docs/BUILD-*.md und werden hier nur abgelegt.
+    """
+    target = directory or STATIC_GUIDES
+    target.mkdir(parents=True, exist_ok=True)
+    for guide_id in GUIDES:
+        html = guide_html(guide_id)
+        (target / f"{guide_id}.html").write_text(html, encoding="utf-8", newline="\n")

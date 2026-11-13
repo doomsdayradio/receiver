@@ -2,7 +2,7 @@
 
 import unittest
 
-from flasher.guides import GUIDES, guide_html
+from flasher.guides import GUIDES, STATIC_GUIDES, guide_html
 from flasher.markdown import markdown_to_html, rewrite_href
 
 SAMPLE = """
@@ -49,6 +49,9 @@ class MarkdownTests(unittest.TestCase):
             html = guide_html(guide_id)
             self.assertIn("<h1", html)
             self.assertNotIn("<script", html.lower())
+            static_file = STATIC_GUIDES / f"{guide_id}.html"
+            self.assertTrue(static_file.is_file(), static_file)
+            self.assertEqual(static_file.read_text(encoding="utf-8"), html)
 
 
 if __name__ == "__main__":
