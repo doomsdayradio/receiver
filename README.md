@@ -9,7 +9,7 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 ## Funktionen
 
 - Fester Stream (`STREAM_URL` in [include/config.h](include/config.h)), MP3 über HTTPS
-- Läuft ohne Home Assistant; nach dem ersten Einschalten spielt das Radio sofort
+- Läuft ohne Home Assistant; nach der WLAN-Einrichtung spielt das Radio sofort (siehe `DEFAULT_ON`)
 - Merkt sich Play/Stop und Lautstärke über einen Stromausfall hinweg
 - Verbindet sich bei Stream- oder WLAN-Abbruch selbständig neu
 - Home Assistant über MQTT Discovery: ein Gerät, das sich einem Raum zuordnen lässt
@@ -80,6 +80,12 @@ Ohne angeschlossene Bauteile bleibt alles beim Alten; die Pins dürfen offen ble
 Voraussetzung ist [PlatformIO](https://platformio.org/install/cli). Der erste Build lädt Toolchain und Framework
 herunter (mehrere GB) und dauert entsprechend; spätere Builds brauchen etwa eine Minute.
 
+Plattformspezifische Hinweise:
+
+- Windows: [docs/BUILD-WINDOWS.md](docs/BUILD-WINDOWS.md) (Pfadlängengrenze, COM-Port)
+- Linux: [docs/BUILD-LINUX.md](docs/BUILD-LINUX.md) (udev, `dialout`, `/dev/ttyACM*`)
+- macOS: [docs/BUILD-MACOS.md](docs/BUILD-MACOS.md) (kein Extra-Treiber, `/dev/cu.usbmodem*`)
+
 Das Board per USB-C anschließen, ein Treiber ist unter macOS nicht nötig. Es geht beim Flashen von selbst in den
 Flash-Modus. Falls nicht: Taster „B“ halten, „R“ kurz drücken, „B“ loslassen.
 
@@ -119,9 +125,10 @@ Home Assistant braucht dafür die MQTT-Integration mit einem Broker, zum Beispie
   `DoomsdayRadio-Setup` für eine neue Einrichtung. MQTT-Einstellungen, Lautstärke und Play/Stop bleiben erhalten.
 - **Anderes WLAN, MQTT ändern:** Bei bestehender Verbindung den Taster 5 Sekunden halten und im Hotspot die
   neuen Daten eintragen.
-- **Alles zurücksetzen** (auch MQTT und Lautstärke), per USB:
+- **Alles zurücksetzen** (auch MQTT und Lautstärke), per USB (löscht die NVS-Partition):
 
 ```bash
+# Port anpassen: macOS /dev/cu.usbmodem…, Linux /dev/ttyACM…, Windows COMx
 esptool --port /dev/cu.usbmodemXXXX erase-region 0x9000 0x5000
 ```
 
@@ -173,7 +180,8 @@ am selben Broker würden sich gegenseitig stören.
 
 ## Verhalten im Betrieb
 
-- **Start:** Beim allerersten Einschalten spielt das Radio sofort. Danach gilt der zuletzt gewählte Zustand.
+- **Start:** Solange noch kein Play/Stop gespeichert ist, startet die Wiedergabe automatisch
+  (`DEFAULT_ON`). Danach gilt der zuletzt gewählte Zustand.
 - **Stream-Abbruch:** Kommen 10 Sekunden lang keine Daten, verbindet sich das Radio neu, erst nach 2 Sekunden,
   dann mit wachsendem Abstand bis höchstens 30 Sekunden.
 - **Home Assistant nicht erreichbar:** Das Radio spielt weiter und meldet sich wieder an, sobald der Broker da ist.
@@ -194,7 +202,7 @@ derselben Lizenz steht.
 
 ## Verwendete Bibliotheken
 
-- [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 3.4.4 (GPL-3.0), liegt unter `lib/` bei
+- [ESP32-audioI2S](https://github.com/schreibfaul1/ESP32-audioI2S) 3.4.4 (GPL-3.0), liegt unter `lib/`
 - [TLV320DAC3101](https://github.com/yellobyte/TLV320DAC3101) (MIT)
 - [WiFiManager](https://github.com/tzapu/WiFiManager) (MIT)
 - [PubSubClient](https://github.com/knolleary/pubsubclient) (MIT)
