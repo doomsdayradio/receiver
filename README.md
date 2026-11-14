@@ -16,7 +16,8 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 - Einrichtung von WLAN und MQTT über einen Hotspot, keine Zugangsdaten im Quellcode
 - Erkennt ein falsches WLAN-Passwort, zeigt es per LED an und lässt sich per Taster neu einrichten
 - Lautstärke in Home Assistant regelbar, Mono-Mischung für einen einzelnen Lautsprecher
-- Ausgang umschaltbar: Lautsprecher, Klinke (Line-Out für eine Aktivbox) oder beide
+- Ausgang umschaltbar: Lautsprecher, Klinke (Line-Out für eine Aktivbox) oder beide, in Home Assistant oder per
+  Doppeldruck am Taster
 - Endstufe ist nur aktiv, solange gespielt wird (kein Rauschen im Leerlauf)
 - Zeigt den laufenden Titel an, wenn der Sender ihn mitschickt
 - Optional: externer Taster und externe LED für den Einbau in ein Gehäuse; die LED wabert, solange gespielt wird
@@ -37,7 +38,8 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 
 | Taster „B“ oder externer Taster | Wirkung |
 |---|---|
-| kurz drücken | Play / Stop |
+| kurz drücken | Play / Stop (wirkt nach einer Drittelsekunde, damit ein Doppeldruck erkannt werden kann) |
+| zweimal kurz hintereinander | Audioausgang wechseln: Lautsprecher → Klinke → Beide → Lautsprecher; die LEDs blinken zur Bestätigung 1, 2 oder 3 Mal |
 | 5 Sekunden halten, WLAN verbunden | Einrichtungs-Hotspot öffnen, z. B. um MQTT zu ändern; die WLAN-Daten bleiben erhalten |
 | 5 Sekunden halten, WLAN nicht verbunden | WLAN-Daten löschen und in die Ersteinrichtung neu starten |
 
@@ -72,6 +74,10 @@ Die Auswahl **Ausgang** in Home Assistant schaltet im laufenden Betrieb um, nach
 | Lautsprecher | an | aus |
 | Klinke | aus | an |
 | Beide | an | an |
+
+Alternativ am Gerät: den Taster (am Board oder extern) **zweimal kurz hintereinander** drücken. Der Ausgang wechselt
+in der Reihenfolge Lautsprecher → Klinke → Beide, und beide LEDs blinken zur Bestätigung 1, 2 oder 3 Mal. Home
+Assistant übernimmt den neuen Wert. Der Zeitabstand ist `DOUBLE_PRESS_MS` in [include/config.h](include/config.h).
 
 Die Wahl bleibt über Neustart und Stromausfall erhalten. Beim allerersten Start gilt `DEFAULT_OUTPUT` aus
 [include/config.h](include/config.h) (Standard: Beide).
@@ -123,6 +129,7 @@ nur schwach zu sehen, dann den Widerstand verkleinern.
 | verbindet | pulsiert schnell |
 | spielt | wabert sanft (ein Zyklus 4 Sekunden, nie ganz aus) |
 | Einrichtung aktiv, WLAN abgelehnt, Fehler | wie die Status-LED am Board |
+| Ausgang gewechselt (Doppeldruck) | blinkt 1× (Lautsprecher), 2× (Klinke) oder 3× (Beide) |
 
 **Externer Taster:** Er verhält sich wie der Taster „B“ am Board (kurz: Play/Stop, 5 Sekunden: Einrichtung bzw.
 WLAN-Reset), siehe [Bedienung am Gerät](#bedienung-am-gerät). Im geschlossenen Gehäuse kommt man so auch an den

@@ -276,22 +276,61 @@ struct Button {
   uint8_t pin;
   bool pressed = false;
   bool longHandled = false;
+  uint8_t clicks = 0;            // kurze Druecke in Folge, wird nach DOUBLE_PRESS_MS ausgewertet
   uint32_t pressedAt = 0;
+  uint32_t releasedAt = 0;
 };
 
+// Rueckmeldung am Geraet nach dem Umschalten des Ausgangs: die LEDs blinken
+// 1x (Lautsprecher), 2x (Klinke) oder 3x (beide).
+static uint32_t g_indicateStart = 0;
+static uint8_t g_indicateCount = 0;
+
+static void indicateOutput() {
+  g_indicateStart = millis();
+  g_indicateCount = g_output + 1;
+}
+
+// Naechsten nutzbaren Ausgang waehlen (Lautsprecher -> Klinke -> beide -> ...)
+static void cycleOutput() {
+  for (uint8_t i = 1; i <= 3; i++) {
+    const uint8_t o = (g_output + i) % 3;
+    const bool usable = (o == 0 && ENABLE_SPEAKER) || (o == 1 && ENABLE_HEADPHONE) ||
+                        (o == 2 && ENABLE_SPEAKER && ENABLE_HEADPHONE);
+    if (!usable) continue;
+    setOutput(o);
+    break;
+  }
+  indicateOutput();
+}
+
+// Ein Druck: Play/Stop. Zwei Druecke kurz nacheinander: Ausgang wechseln.
+// Lang halten: Einrichtung bzw. WLAN-Reset. Damit ein Doppeldruck erkannt werden
+// kann, wird Play/Stop erst nach DOUBLE_PRESS_MS ausgefuehrt.
 static void pollButton(Button &b) {
   const bool down = digitalRead(b.pin) == LOW;
+  const uint32_t now = millis();
 
   if (down && !b.pressed) {
     b.pressed = true;
     b.longHandled = false;
-    b.pressedAt = millis();
-  } else if (down && !b.longHandled && millis() - b.pressedAt >= LONG_PRESS_MS) {
+    b.pressedAt = now;
+  } else if (down && !b.longHandled && now - b.pressedAt >= LONG_PRESS_MS) {
     b.longHandled = true;
+    b.clicks = 0;
     longPress();
   } else if (!down && b.pressed) {
     b.pressed = false;
-    if (!b.longHandled && millis() - b.pressedAt > 50) setWantPlay(!g_wantPlay);
+    if (!b.longHandled && now - b.pressedAt > 50) {
+      b.clicks++;
+      b.releasedAt = now;
+    }
+  }
+
+  if (b.clicks && !b.pressed && now - b.releasedAt >= DOUBLE_PRESS_MS) {
+    if (b.clicks == 1) setWantPlay(!g_wantPlay);
+    else cycleOutput();
+    b.clicks = 0;
   }
 }
 
@@ -314,7 +353,11 @@ static void updateLeds() {
   bool on = false;
   float level = -1.0f;                           // < 0: externe LED folgt "on"
 
-  if (wm.getConfigPortalActive()) {
+  const uint32_t sinceIndicate = millis() - g_indicateStart;
+  if (g_indicateCount && sinceIndicate < g_indicateCount * 400UL) {
+    on = (sinceIndicate % 400) < 200;            // Ausgang gewechselt: 1x, 2x oder 3x blinken
+    level = on ? 1.0f : 0.0f;
+  } else if (wm.getConfigPortalActive()) {
     on = (millis() % 1000) < 100;                // kurzer Blitz: Einrichtung aktiv
   } else if (wifiRejected()) {
     on = ((millis() / 40) * 7 % 5) < 2;          // hektisches Flackern: WLAN-Passwort falsch

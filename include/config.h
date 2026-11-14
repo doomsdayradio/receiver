@@ -41,6 +41,8 @@
 // --- Bedienung am Geraet ----------------------------------------------------
 #define BUTTON_PIN        0               // Taster "B" am Board (interner Pull-up)
 #define LONG_PRESS_MS     5000            // lang: Einrichtung bzw. WLAN-Reset; kurz: Play/Stop
+#define DOUBLE_PRESS_MS   350             // zwei Druecke innerhalb dieser Zeit: Ausgang wechseln
+                                          // (Play/Stop wirkt deshalb erst nach dieser Zeit)
 
 // --- Externe Bedienelemente (optional, z.B. im Gehaeuse) --------------------
 // Drei benachbarte Pins oben rechts (Funkmodul oben, USB unten): GND, GPIO1, GPIO2.
