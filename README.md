@@ -1,5 +1,20 @@
 # Doomsday Radio Receiver
 
+## Die Doomsday-Welt
+
+**Doomsday Radio ist eine Sendestation aus dem Jahr 2222** — Radio, Geschichten
+und Signale aus einer Zukunft, die noch verhindert werden kann. Ein unabhängiges
+Online-Radio als zusammenhängende Welt: automatisierte Sendungen, Musik,
+Hörspiele, Spiele und Werkzeuge. Jede Komponente ist ein eigener Sender im
+Netzwerk — dieser Service ist einer davon.
+
+```text
+SOURCE MATERIAL  --->  PRODUCTION  --->  TRANSMISSION  --->  YOU
+      lore            services          radio/CDN         [::]
+```
+
+`NO SIGNAL IS EVER TRULY LOST // EST. 2222`
+
 Firmware für das Board [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S3-DAC), die genau einen
 fest eingestellten Internetradio-Stream spielt: [Doomsday Radio](https://doomsday.radio).
 Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
