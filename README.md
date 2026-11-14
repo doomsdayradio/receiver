@@ -16,6 +16,7 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 - Einrichtung von WLAN und MQTT über einen Hotspot, keine Zugangsdaten im Quellcode
 - Erkennt ein falsches WLAN-Passwort, zeigt es per LED an und lässt sich per Taster neu einrichten
 - Lautstärke in Home Assistant regelbar, Mono-Mischung für einen einzelnen Lautsprecher
+- Ausgang umschaltbar: Lautsprecher, Klinke (Line-Out für eine Aktivbox) oder beide
 - Endstufe ist nur aktiv, solange gespielt wird (kein Rauschen im Leerlauf)
 - Zeigt den laufenden Titel an, wenn der Sender ihn mitschickt
 - Optional: externer Taster und externe LED für den Einbau in ein Gehäuse; die LED wabert, solange gespielt wird
@@ -27,6 +28,7 @@ Bedient wird nur Play/Stop, über Home Assistant oder den Taster am Board.
 |---|---|---|
 | Radio | Schalter | Play / Stop |
 | Lautstärke | Zahl (Regler) | 0 bis 100 % |
+| Ausgang | Auswahl | Lautsprecher, Klinke oder Beide; wird gespeichert |
 | Status | Sensor | Gestoppt, Verbindet, Spielt, Fehler |
 | Titel | Sensor | Laufender Titel, falls der Sender ihn mitschickt |
 | WLAN-Signal | Sensor (Diagnose) | Empfangsstärke in dBm |
@@ -54,11 +56,35 @@ Im Normalbetrieb ist sie bei Stopp aus, pulsiert schnell beim Verbinden und wabe
 ## Hardware
 
 - YB-ESP32-S3-DAC, Variante N16R8 (für N8R2 siehe Kommentar in [platformio.ini](platformio.ini))
-- Lautsprecher 8 Ω an einer JST-Buchse; das Signal wird auf Mono gemischt
+- Lautsprecher 8 Ω an den JST-Buchsen „L“ und „R“ (je 1,3 W); das Signal wird auf Mono gemischt, beide Kanäle
+  spielen dasselbe
 - Die 3,5-mm-Klinke ist als Line-Out für eine Aktivbox eingestellt
 - Stromversorgung 5 V / 1 A über USB-C
 
 Ausgänge, Pegel und Mono/Stereo stehen in [include/config.h](include/config.h).
+
+### Audioausgang wählen
+
+Die Auswahl **Ausgang** in Home Assistant schaltet im laufenden Betrieb um, nach ein bis zwei Sekunden:
+
+| Auswahl | Lautsprecher (JST) | Klinke |
+|---|---|---|
+| Lautsprecher | an | aus |
+| Klinke | aus | an |
+| Beide | an | an |
+
+Die Wahl bleibt über Neustart und Stromausfall erhalten. Beim allerersten Start gilt `DEFAULT_OUTPUT` aus
+[include/config.h](include/config.h) (Standard: Beide).
+
+- **Klinke als Line-Out:** Der Pegel ist auf Maximum gestellt (`HEADPHONE_VOLUME 127`), das ist bei Line-Out der
+  richtige Wert. Geregelt wird mit der Lautstärke in Home Assistant und an der Aktivbox. Für Kopfhörer stattdessen
+  `HEADPHONE_LINEOUT false` und `HEADPHONE_VOLUME` auf etwa 60 bis 80 setzen.
+- **Echtes Stereo:** `MONO_OUTPUT false` setzen, wenn zwei Lautsprecher an „L“ und „R“ hängen oder die Aktivbox
+  Stereo wiedergeben soll.
+- **Kein Ton an der Klinke:** Eingang der Aktivbox auf AUX/Klinke stellen, Stecker ganz einrasten, ein dreipoliges
+  Stereo-Kabel verwenden (kein Headset-Stecker mit vier Ringen).
+- **Ein Lautsprecher bleibt stumm:** Lautsprecher an den beiden Buchsen tauschen. Bleibt derselbe Lautsprecher
+  stumm, ist er oder sein Kabel defekt, nicht das Board.
 
 ### Externer Taster und externe LED (optional)
 
@@ -74,6 +100,27 @@ GPIO2 ──[ Taster ]───── GND        Schließer, kein rastender Scha
 - Pins, Wabern-Tempo und Helligkeit stehen in [include/config.h](include/config.h)
 
 Ohne angeschlossene Bauteile bleibt alles beim Alten; die Pins dürfen offen bleiben.
+
+**Pins auf der Platine:** Die Pins sind mit ihrer GPIO-Nummer beschriftet. In der Reihe an der Seite der
+USB-C-Buchse, am Ende mit dem Funkmodul, stehen nebeneinander `GND`, `TX`, `RX`, **`1`**, **`2`**. LED an „1“,
+Taster an „2“, die gemeinsame Masse an `GND` (TX und RX bleiben frei, darüber wird geflasht).
+
+**LED leuchtet nicht?** Fast immer ist sie verkehrt herum eingebaut: Das lange Bein (Anode) gehört auf die Seite
+des Widerstands, das kurze Bein (Kathode, abgeflachte Seite) an GND. Bei blauen oder weißen LEDs mit 220 Ω ist sie
+nur schwach zu sehen, dann den Widerstand verkleinern.
+
+**Verhalten der externen LED**
+
+| Zustand | LED |
+|---|---|
+| gestoppt | aus |
+| verbindet | pulsiert schnell |
+| spielt | wabert sanft (ein Zyklus 4 Sekunden, nie ganz aus) |
+| Einrichtung aktiv, WLAN abgelehnt, Fehler | wie die Status-LED am Board |
+
+**Externer Taster:** Er verhält sich wie der Taster „B“ am Board (kurz: Play/Stop, 5 Sekunden: Einrichtung bzw.
+WLAN-Reset), siehe [Bedienung am Gerät](#bedienung-am-gerät). Im geschlossenen Gehäuse kommt man so auch an den
+WLAN-Reset.
 
 ## Bauen und Flashen
 
@@ -161,6 +208,11 @@ cards:
       - type: numeric-input
         style: slider
     grid_options: {columns: 7}
+  - type: tile
+    entity: select.doomsday_radio_ausgang
+    features:
+      - type: select-options
+    grid_options: {columns: 12}
   - type: tile
     entity: sensor.doomsday_radio_status
     grid_options: {columns: 6}

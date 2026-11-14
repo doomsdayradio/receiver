@@ -19,7 +19,8 @@
 #define SPEAKER_VOLUME    100             // DAC-Pegel Lautsprecher, 0 (leise) ... 127 (laut)
 #define ENABLE_HEADPHONE  true            // 3,5-mm-Klinke
 #define HEADPHONE_LINEOUT true            // true = Line-Out fuer Aktivbox, false = Kopfhoerer
-#define HEADPHONE_VOLUME  80              // DAC-Pegel Klinke, 0 (leise) ... 127 (laut)
+#define HEADPHONE_VOLUME  127             // DAC-Pegel Klinke, 0 (leise) ... 127 (laut); Line-Out braucht 127, bei Kopfhoerer ca. 60-80
+#define DEFAULT_OUTPUT    2               // Startauswahl: 0 = Lautsprecher, 1 = Klinke, 2 = beide (danach in HA waehlbar)
 #define DAC_GAIN_DB       0.0f            // digitale DAC-Verstaerkung, -63.5 ... +24 dB
 #define DEFAULT_VOLUME    60              // Startlautstaerke 0..100 %, bis einmal gespeichert
 

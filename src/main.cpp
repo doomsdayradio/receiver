@@ -52,6 +52,8 @@ static uint32_t g_restartAt = 0;         // != 0: Neustart zu diesem Zeitpunkt
 // Zwischen Haupt-Loop und Audio-Task geteilter Zustand
 static std::atomic<bool> g_wantPlay{false};
 static std::atomic<uint8_t> g_volume{DEFAULT_VOLUME};   // 0 ... 100 %
+static std::atomic<uint8_t> g_output{DEFAULT_OUTPUT};   // 0 Lautsprecher, 1 Klinke, 2 beide
+static const char *const OUTPUT_TEXT[] = {"Lautsprecher", "Klinke", "Beide"};
 static std::atomic<bool> g_otaActive{false};
 static std::atomic<uint8_t> g_wifiAuthFails{0};          // aufeinanderfolgende abgelehnte Anmeldungen
 static std::atomic<Status> g_status{Status::Stopped};
@@ -82,6 +84,18 @@ static void onAudioInfo(Audio::msg_t m) {
   Serial.printf("[audio] %s: %s\n", m.s ? m.s : "", m.msg ? m.msg : "");
 }
 
+// Welche Ausgaenge gerade benutzt werden: Auswahl in Home Assistant, begrenzt
+// durch ENABLE_SPEAKER / ENABLE_HEADPHONE (was am Geraet ueberhaupt vorgesehen ist).
+static bool usesSpeaker() {
+  const uint8_t o = g_output;
+  return ENABLE_SPEAKER && (o == 0 || o == 2);
+}
+
+static bool usesJack() {
+  const uint8_t o = g_output;
+  return ENABLE_HEADPHONE && (o == 1 || o == 2);
+}
+
 static bool initDac() {
   // Hardware-Reset stellt einen definierten Zustand des DAC sicher
   pinMode(TLV_RESET, OUTPUT);
@@ -97,7 +111,7 @@ static bool initDac() {
     Serial.printf("[dac] Init fehlgeschlagen: %s\n", dac.getLastError().c_str());
     return false;
   }
-  if (!dac.configHeadphoneOutput(ENABLE_HEADPHONE, HEADPHONE_LINEOUT, HEADPHONE_VOLUME)) {
+  if (!dac.configHeadphoneOutput(usesJack(), HEADPHONE_LINEOUT, HEADPHONE_VOLUME)) {
     Serial.println("[dac] Kopfhoererausgang konnte nicht konfiguriert werden");
     return false;
   }
@@ -110,12 +124,13 @@ static bool initDac() {
 
 // Endstufe nur einschalten, solange gespielt wird (kein Rauschen im Leerlauf)
 static void speakerAmp(bool on) {
-  if (ENABLE_SPEAKER) dac.enableSpeaker(on);
+  dac.enableSpeaker(on && usesSpeaker());
 }
 
 static void audioTask(void *) {
   bool active = false;
   uint8_t appliedVolume = 255;
+  uint8_t appliedOutput = 255;
   uint32_t backoff = RECONNECT_MIN_MS;
   uint32_t nextAttempt = millis();
   uint32_t lastData = 0;
@@ -132,6 +147,13 @@ static void audioTask(void *) {
     if (volume != appliedVolume) {
       audio.setVolume(volume);
       appliedVolume = volume;
+    }
+
+    const uint8_t output = g_output;
+    if (output != appliedOutput) {           // Ausgang umgeschaltet (der DAC wird nur aus dieser Task angesprochen)
+      dac.configHeadphoneOutput(usesJack(), HEADPHONE_LINEOUT, HEADPHONE_VOLUME);
+      speakerAmp(active);
+      appliedOutput = output;
     }
 
     if (!g_wantPlay || g_otaActive) {
@@ -190,6 +212,13 @@ static void setWantPlay(bool on) {
   g_wantPlay = on;
   prefs.putBool("on", on);
   Serial.printf("[radio] %s\n", on ? "Play" : "Stop");
+}
+
+static void setOutput(uint8_t o) {
+  if (o > 2 || g_output == o) return;
+  g_output = o;
+  prefs.putUChar("out", o);
+  Serial.printf("[audio] Ausgang: %s\n", OUTPUT_TEXT[o]);
 }
 
 static void setVolume(int percent) {
@@ -352,6 +381,13 @@ static void publishDiscovery() {
   publishEntity("number", "volume", extra);
 
   snprintf(extra, sizeof(extra),
+           "\"name\":\"Ausgang\",\"ic\":\"mdi:speaker-multiple\","
+           "\"ops\":[\"%s\",\"%s\",\"%s\"],"
+           "\"cmd_t\":\"%s/output/set\",\"stat_t\":\"%s/output/state\"",
+           OUTPUT_TEXT[0], OUTPUT_TEXT[1], OUTPUT_TEXT[2], base, base);
+  publishEntity("select", "output", extra);
+
+  snprintf(extra, sizeof(extra),
            "\"name\":\"Status\",\"ic\":\"mdi:radio-tower\",\"dev_cla\":\"enum\","
            "\"ops\":[\"%s\",\"%s\",\"%s\",\"%s\"],\"stat_t\":\"%s/status\"",
            STATUS_TEXT[0], STATUS_TEXT[1], STATUS_TEXT[2], STATUS_TEXT[3], base);
@@ -378,6 +414,12 @@ static void onMqttMessage(char *msgTopic, byte *payload, unsigned int len) {
     if (strcmp(value, "online") == 0) g_publishDiscovery = g_publishAll = true;
     return;
   }
+  if (strstr(msgTopic, "/output/set")) {
+    for (uint8_t i = 0; i < 3; i++) {
+      if (strcmp(value, OUTPUT_TEXT[i]) == 0) { setOutput(i); break; }
+    }
+    return;
+  }
   if (strstr(msgTopic, "/volume/set")) {
     setVolume(atoi(value));
     return;
@@ -391,10 +433,11 @@ static void mqttConnect() {
   if (millis() - lastAttempt < 10000 && lastAttempt != 0) return;
   lastAttempt = millis();
 
-  char will[64], cmd[64], vol[64];
+  char will[64], cmd[64], vol[64], out[64];
   topic(will, sizeof(will), "availability");
   topic(cmd, sizeof(cmd), "radio/set");
   topic(vol, sizeof(vol), "volume/set");
+  topic(out, sizeof(out), "output/set");
   const char *user = strlen(mqttUser) ? mqttUser : nullptr;
   const char *pass = strlen(mqttUser) ? mqttPass : nullptr;
 
@@ -403,6 +446,7 @@ static void mqttConnect() {
     mqtt.publish(will, "online", true);
     mqtt.subscribe(cmd);
     mqtt.subscribe(vol);
+    mqtt.subscribe(out);
     mqtt.subscribe("homeassistant/status");
     g_publishDiscovery = g_publishAll = true;
   } else {
@@ -413,6 +457,7 @@ static void mqttConnect() {
 static void handleMqtt() {
   static bool sentWant = false;
   static uint8_t sentVolume = 0;
+  static uint8_t sentOutput = 255;
   static Status sentStatus = Status::Stopped;
   static uint32_t lastRssi = 0;
   char t[64];
@@ -442,6 +487,13 @@ static void handleMqtt() {
     topic(t, sizeof(t), "volume/state");
     mqtt.publish(t, v, true);
     sentVolume = volume;
+  }
+
+  const uint8_t output = g_output;
+  if (g_publishAll || output != sentOutput) {
+    topic(t, sizeof(t), "output/state");
+    mqtt.publish(t, OUTPUT_TEXT[output], true);
+    sentOutput = output;
   }
 
   const Status status = g_status;
@@ -565,6 +617,7 @@ void setup() {
   prefs.begin("radio");
   g_wantPlay = prefs.getBool("on", DEFAULT_ON);
   g_volume = prefs.getUChar("vol", DEFAULT_VOLUME);
+  g_output = min<uint8_t>(prefs.getUChar("out", DEFAULT_OUTPUT), 2);
   loadSettings();
   loadIdentity();
   Serial.printf("\n%s, Firmware %s\n", g_deviceName, FW_VERSION);
