@@ -90,6 +90,12 @@ Die Wahl bleibt über Neustart und Stromausfall erhalten. Beim allerersten Start
 
 Beides hängt an drei benachbarten Pins oben rechts am Board (Funkmodul oben, USB-Buchse unten): GND, GPIO1, GPIO2.
 
+![Pinreihe an der USB-C-Seite mit markierten Anschlüssen für LED, Taster und Masse, daneben der Schaltplan](docs/verdrahtung.jpg)
+
+*Foto der Platine: Thomas Jentzsch, [YB-ESP32-S3-DAC](https://github.com/yellobyte/YB-ESP32-S3-DAC), MIT-Lizenz
+([Lizenztext](docs/LICENSE-YB-ESP32-S3-DAC.txt)). Markierungen und Schaltplan sind ergänzt. Alle Pins des Boards
+zeigt das [offizielle Pinout-Schaubild](https://github.com/yellobyte/YB-ESP32-S3-DAC/blob/main/doc/YB-ESP32-S3-DAC_pinlayout.jpg).*
+
 ```
 GPIO1 ──[ 220 Ω ]──►|── GND        LED (Anode am Widerstand, Kathode an GND)
 GPIO2 ──[ Taster ]───── GND        Schließer, kein rastender Schalter
