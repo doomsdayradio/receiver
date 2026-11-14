@@ -61,7 +61,8 @@ Im Normalbetrieb ist sie bei Stopp aus, pulsiert schnell beim Verbinden und wabe
 - Lautsprecher 8 Ω an den JST-Buchsen „L“ und „R“ (je 1,3 W); das Signal wird auf Mono gemischt, beide Kanäle
   spielen dasselbe
 - Die 3,5-mm-Klinke ist als Line-Out für eine Aktivbox eingestellt
-- Stromversorgung 5 V / 1 A über USB-C
+- Stromversorgung 5 V / 1 A über USB-C; für hohe Lautstärke ein Netzteil statt eines schwachen USB-Anschlusses
+  verwenden und optional einen Kondensator von etwa 100 µF an 5V/GND (Empfehlung des Board-Herstellers)
 
 Ausgänge, Pegel und Mono/Stereo stehen in [include/config.h](include/config.h).
 
@@ -85,6 +86,11 @@ Die Wahl bleibt über Neustart und Stromausfall erhalten. Beim allerersten Start
 - **Klinke als Line-Out:** Der Pegel ist auf Maximum gestellt (`HEADPHONE_VOLUME 127`), das ist bei Line-Out der
   richtige Wert. Geregelt wird mit der Lautstärke in Home Assistant und an der Aktivbox. Für Kopfhörer stattdessen
   `HEADPHONE_LINEOUT false` und `HEADPHONE_VOLUME` auf etwa 60 bis 80 setzen.
+- **Lautsprecher zu leise oder zu laut:** Der Pegel im Audio-Chip steht auf Maximum (`SPEAKER_VOLUME 127`), die
+  Endstufe verstärkt um 12 dB (`SPEAKER_GAIN_DB`, möglich sind 6, 12, 18 und 24 dB). Das ist für einen kleinen
+  Lautsprecher gut hörbar. Mit 18 dB schöpft man die 1,3 W der Endstufe voll aus. Verzerrt der Ton bei hoher
+  Lautstärke, die Verstärkung senken oder die Lautstärke in Home Assistant zurücknehmen. Der Lautsprecher muss die
+  Leistung verkraften: auf seine Belastbarkeit achten (mindestens so viel wie die gewählte Verstärkung hergibt).
 - **Echtes Stereo:** `MONO_OUTPUT false` setzen, wenn zwei Lautsprecher an „L“ und „R“ hängen oder die Aktivbox
   Stereo wiedergeben soll.
 - **Kein Ton an der Klinke:** Eingang der Aktivbox auf AUX/Klinke stellen, Stecker ganz einrasten, ein dreipoliges

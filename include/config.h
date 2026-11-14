@@ -16,7 +16,9 @@
 // Prozent-Lautstaerke in Home Assistant (siehe DEFAULT_VOLUME).
 #define MONO_OUTPUT       true            // Stereo zu Mono mischen (ein Lautsprecher)
 #define ENABLE_SPEAKER    true            // JST-Lautsprecherbuchsen (1,3 W / 8 Ohm je Kanal)
-#define SPEAKER_VOLUME    100             // DAC-Pegel Lautsprecher, 0 (leise) ... 127 (laut)
+#define SPEAKER_VOLUME    127             // DAC-Pegel Lautsprecher, 0 (leise) ... 127 (laut, 0 dB Daempfung)
+#define SPEAKER_GAIN_DB   12              // Endstufen-Verstaerkung: 6, 12, 18 oder 24 dB (hoeher = lauter, aber
+                                          // frueher verzerrt; 18 dB reizt die 1,3 W der Endstufe voll aus)
 #define ENABLE_HEADPHONE  true            // 3,5-mm-Klinke
 #define HEADPHONE_LINEOUT true            // true = Line-Out fuer Aktivbox, false = Kopfhoerer
 #define HEADPHONE_VOLUME  127             // DAC-Pegel Klinke, 0 (leise) ... 127 (laut); Line-Out braucht 127, bei Kopfhoerer ca. 60-80

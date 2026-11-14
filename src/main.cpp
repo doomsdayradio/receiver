@@ -119,6 +119,15 @@ static bool initDac() {
     Serial.println("[dac] Lautsprecherausgang konnte nicht konfiguriert werden");
     return false;
   }
+  // Verstaerkung der Lautsprecher-Endstufe (die Bibliothek stellt immer 6 dB ein)
+  const tlv320_spk_gain_t spkGain = SPEAKER_GAIN_DB >= 24 ? TLV320_SPK_GAIN_24DB
+                                  : SPEAKER_GAIN_DB >= 18 ? TLV320_SPK_GAIN_18DB
+                                  : SPEAKER_GAIN_DB >= 12 ? TLV320_SPK_GAIN_12DB
+                                                          : TLV320_SPK_GAIN_6DB;
+  if (!dac.configureSPK_PGA(spkGain, ENABLE_SPEAKER)) {
+    Serial.println("[dac] Lautsprecher-Verstaerkung konnte nicht gesetzt werden");
+    return false;
+  }
   return true;
 }
 
